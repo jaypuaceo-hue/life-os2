@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akram's Life Operating System</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="theme-color" content="#f59e0b">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎯</text></svg>">
+    <style>
+        .emoji-icon { font-size: 1.5rem; }
+        .emoji-icon-sm { font-size: 1rem; }
+        .emoji-icon-lg { font-size: 2rem; }
+        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const AkramLifeOS = () => {
+          // Core state management
+          const [currentView, setCurrentView] = useState('dashboard');
+          const [userData, setUserData] = useState({
+            level: 1,
+            totalXP: 0,
+            currentStreak: 0,
+            longestStreak: 0,
+            achievements: [],
+            weeklyLever: 'offer',
+            pillarScores: {
+              business: 0,
+              health: 0,
+              relationships: 0,
+              wealth: 0,
+              religion: 0,
+              skills: 0
+            }
+          });
+
+          const [todaysTasks, setTodaysTasks] = useState([
+            { id: 1, pillar: 'business', task: '90-min deep work on weekly BIT lever', xp: 50, completed: false, priority: 'high', emoji: '🎯' },
+            { id: 2, pillar: 'business', task: '5-minute metrics check (leads, calls, cash)', xp: 20, completed: false, priority: 'medium', emoji: '📊' },
+            { id: 3, pillar: 'business', task: 'One high-leverage conversation', xp: 30, completed: false, priority: 'high', emoji: '🤝' },
+            { id: 4, pillar: 'health', task: 'BJJ/Boxing/MMA training session', xp: 40, completed: false, priority: 'high', emoji: '🥊' },
+            { id: 5, pillar: 'health', task: 'Hit 10k steps target', xp: 25, completed: false, priority: 'medium', emoji: '🚶‍♂️' },
+            { id: 6, pillar: 'relationships', task: '30-60 min networking block (capped)', xp: 35, completed: false, priority: 'medium', emoji: '🌐' },
+            { id: 7, pillar: 'relationships', task: 'One meaningful relationship action', xp: 30, completed: false, priority: 'high', emoji: '❤️' },
+            { id: 8, pillar: 'religion', task: 'All 5 daily prayers on time', xp: 45, completed: false, priority: 'high', emoji: '🕌' },
+            { id: 9, pillar: 'religion', task: 'Moment of gratitude/reflection', xp: 20, completed: false, priority: 'medium', emoji: '🤲' },
+            { id: 10, pillar: 'skills', task: '30-60 min skill practice with output', xp: 35, completed: false, priority: 'medium', emoji: '🧠' }
+          ]);
+
+          const [showClaudeCoach, setShowClaudeCoach] = useState(false);
+
+          // Pillar definitions
+          const pillars = {
+            business: { 
+              name: 'Business Empire', 
+              emoji: '🎯', 
+              color: 'from-amber-500 to-yellow-600',
+              description: 'Break Into Tech → £100k+/month. One lever at a time.',
+              currentFocus: 'Offer optimization & appointment setting'
+            },
+            health: { 
+              name: 'Physical Foundation', 
+              emoji: '💪', 
+              color: 'from-emerald-500 to-green-600',
+              description: 'BJJ + MMA + Strength. 80kg, 10-15% body fat.',
+              currentFocus: '5-6 sessions/week, 10k+ steps daily'
+            },
+            relationships: { 
+              name: 'Social Circles', 
+              emoji: '👥', 
+              color: 'from-blue-500 to-indigo-600',
+              description: 'Building environments, not chasing people.',
+              currentFocus: 'Muslim ambitious friends + family quality time'
+            },
+            wealth: { 
+              name: 'Financial Growth', 
+              emoji: '💰', 
+              color: 'from-purple-500 to-violet-600',
+              description: 'Stocks, AI, crypto. Barbell approach.',
+              currentFocus: 'Automated investing + monthly reviews'
+            },
+            religion: { 
+              name: 'Iman & Peace', 
+              emoji: '🕌', 
+              color: 'from-teal-500 to-cyan-600',
+              description: '5x daily prayers, Umrah, Islamic knowledge.',
+              currentFocus: 'Salah anchored + daily reflection'
+            },
+            skills: { 
+              name: 'Force Multipliers', 
+              emoji: '🧠', 
+              color: 'from-rose-500 to-pink-600',
+              description: 'AI, content, speaking, MMA, poker, fashion.',
+              currentFocus: 'Learning through output only'
+            }
+          };
+
+          const achievements = [
+            { id: 'prayer_streak_7', name: 'Faithful Week', description: '7-day prayer streak', emoji: '🕌', unlocked: false },
+            { id: 'one_lever_master', name: 'Laser Focus', description: 'Worked only on weekly lever for 5 days', emoji: '🎯', unlocked: false },
+            { id: 'health_warrior', name: 'Physical Beast', description: 'Complete all health tasks for 7 days', emoji: '💪', unlocked: false },
+            { id: 'network_builder', name: 'Relationship Investor', description: 'Daily networking for 14 days', emoji: '👥', unlocked: false },
+            { id: 'skill_grinder', name: 'Output Machine', description: 'Daily skill practice with output for 21 days', emoji: '🧠', unlocked: false }
+          ];
+
+          // Load data on mount
+          useEffect(() => {
+            loadUserData();
+          }, []);
+
+          const loadUserData = () => {
+            try {
+              const result = localStorage.getItem('akram-life-os');
+              if (result) {
+                const data = JSON.parse(result);
+                setUserData(prev => ({ ...prev, ...data }));
+              }
+            } catch (error) {
+              console.log('No existing data, starting fresh');
+            }
+          };
+
+          const saveUserData = (newData) => {
+            try {
+              localStorage.setItem('akram-life-os', JSON.stringify(newData));
+            } catch (error) {
+              console.error('Failed to save data:', error);
+            }
+          };
+
+          const completeTask = (taskId) => {
+            setTodaysTasks(prev => {
+              const updated = prev.map(task => {
+                if (task.id === taskId && !task.completed) {
+                  const newUserData = {
+                    ...userData,
+                    totalXP: userData.totalXP + task.xp,
+                    pillarScores: {
+                      ...userData.pillarScores,
+                      [task.pillar]: userData.pillarScores[task.pillar] + 1
+                    }
+                  };
+                  
+                  if (task.pillar === 'religion' && task.xp === 45) {
+                    newUserData.currentStreak = userData.currentStreak + 1;
+                    if (newUserData.currentStreak > userData.longestStreak) {
+                      newUserData.longestStreak = newUserData.currentStreak;
+                    }
+                  }
+                  
+                  setUserData(newUserData);
+                  saveUserData(newUserData);
+                  
+                  return { ...task, completed: true };
+                }
+                return task;
+              });
+              return updated;
+            });
+          };
+
+          const ClaudeCoachModal = () => {
+            const [coaching, setCoaching] = useState('');
+            const [loading, setLoading] = useState(false);
+
+            const getPersonalizedCoaching = () => {
+              setLoading(true);
+              const completedTasks = todaysTasks.filter(t => t.completed).length;
+              const totalTasks = todaysTasks.length;
+              const completionRate = (completedTasks / totalTasks) * 100;
+              
+              const coachingMessages = [
+                `SubhanAllah, Akram. You completed ${completedTasks}/${totalTasks} tasks today (${completionRate.toFixed(1)}%). ${completionRate > 70 ? 'Excellent momentum - your consistency is building the foundation for £100k+/month.' : 'Tomorrow, focus on ONE lever only. Remember: energy first, then execution.'} You came from Afghanistan with nothing - this is just another step in your journey. اللهم بارك.`,
+                
+                `Real talk: ${completionRate > 60 ? 'You\'re building the habits that create £200k months.' : 'This scattered approach won\'t scale Break Into Tech.'} Your weekly lever is "${userData.weeklyLever}" - did today move that needle? ${completionRate < 50 ? 'Tomorrow, fewer distractions, more leverage.' : 'Keep this energy, but stay disciplined.'} Trust Allah's timing. 🎯`,
+                
+                `Check-in: Today was ${completionRate > 75 ? 'a win' : 'a learning day'}. ${completedTasks > 7 ? 'You proved you can execute.' : 'Tomorrow is another chance to prove it.'} Remember: "I am the operator of a focused, repeatable growth machine." Live it. اللهم بارك.`
+              ];
+              
+              const randomCoaching = coachingMessages[Math.floor(Math.random() * coachingMessages.length)];
+              setTimeout(() => {
+                setCoaching(randomCoaching);
+                setLoading(false);
+              }, 1000);
+            };
+
+            useEffect(() => {
+              if (showClaudeCoach) {
+                getPersonalizedCoaching();
+              }
+            }, [showClaudeCoach]);
+
+            if (!showClaudeCoach) return null;
+
+            return (
+              <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-8 max-w-lg w-full border border-amber-500/20 shadow-2xl">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-amber-500/20 rounded-lg">
+                        <span className="emoji-icon">💬</span>
+                      </div>
+                      <h3 className="text-xl font-bold text-white">Claude Coach</h3>
+                    </div>
+                    <button 
+                      onClick={() => setShowClaudeCoach(false)}
+                      className="text-gray-400 hover:text-white transition-colors text-2xl"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  
+                  {loading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="animate-spin text-amber-400 text-4xl">⏳</div>
+                    </div>
+                  ) : (
+                    <div className="bg-slate-800/50 rounded-lg p-6 border border-slate-700">
+                      <p className="text-gray-200 leading-relaxed">{coaching}</p>
+                    </div>
+                  )}
+                  
+                  <button 
+                    onClick={() => setShowClaudeCoach(false)}
+                    className="w-full mt-6 bg-gradient-to-r from-amber-500 to-yellow-600 text-black font-bold py-3 px-6 rounded-lg hover:from-amber-400 hover:to-yellow-500 transition-all transform hover:scale-105"
+                  >
+                    Let's Execute Tomorrow
+                  </button>
+                </div>
+              </div>
+            );
+          };
+
+          const Dashboard = () => {
+            const completedTasks = todaysTasks.filter(t => t.completed).length;
+            const totalXPToday = todaysTasks.filter(t => t.completed).reduce((sum, task) => sum + task.xp, 0);
+            const completionRate = (completedTasks / todaysTasks.length) * 100;
+
+            return (
+              <div className="space-y-8">
+                {/* Header Stats */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-amber-500/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Today's XP</p>
+                        <p className="text-2xl font-bold text-amber-400">+{totalXPToday}</p>
+                      </div>
+                      <span className="emoji-icon-lg">⭐</span>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-emerald-500/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Tasks Complete</p>
+                        <p className="text-2xl font-bold text-emerald-400">{completedTasks}/{todaysTasks.length}</p>
+                      </div>
+                      <span className="emoji-icon-lg">✅</span>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-orange-500/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Current Streak</p>
+                        <p className="text-2xl font-bold text-orange-400">{userData.currentStreak}</p>
+                      </div>
+                      <span className="emoji-icon-lg">🔥</span>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-purple-500/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Level</p>
+                        <p className="text-2xl font-bold text-purple-400">{userData.level}</p>
+                      </div>
+                      <span className="emoji-icon-lg">🏆</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Daily Briefing */}
+                <div className="bg-gradient-to-br from-amber-900/30 to-yellow-900/30 rounded-2xl p-6 border border-amber-500/30">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-amber-500/20 rounded-lg">
+                      <span className="emoji-icon">💬</span>
+                    </div>
+                    <h3 className="text-lg font-bold text-amber-200">Daily Briefing</h3>
+                  </div>
+                  <p className="text-amber-100 mb-4">
+                    "Bismillah, Akram. You're the operator of a focused growth machine. Today's weekly BIT lever: <span className="font-bold text-amber-300">{userData.weeklyLever}</span>. Remember: ONE lever, maximum focus. اللهم بارك."
+                  </p>
+                  <div className="flex gap-3">
+                    <button 
+                      onClick={() => setShowClaudeCoach(true)}
+                      className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 px-4 py-2 rounded-lg transition-colors border border-amber-500/30"
+                    >
+                      Get Personal Coaching
+                    </button>
+                  </div>
+                </div>
+
+                {/* Daily Non-Negotiables */}
+                <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-slate-700">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-xl font-bold text-white">Today's Non-Negotiables</h3>
+                    <div className="flex items-center gap-2">
+                      <div className="w-32 bg-slate-700 rounded-full h-2">
+                        <div 
+                          className="h-2 bg-gradient-to-r from-emerald-500 to-green-400 rounded-full transition-all duration-500"
+                          style={{ width: `${completionRate}%` }}
+                        />
+                      </div>
+                      <span className="text-sm text-gray-400">{Math.round(completionRate)}%</span>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {todaysTasks.map((task) => (
+                      <div 
+                        key={task.id} 
+                        className={`flex items-center gap-4 p-4 rounded-xl transition-all transform hover:scale-[1.01] ${
+                          task.completed 
+                            ? 'bg-emerald-900/30 border border-emerald-500/30' 
+                            : 'bg-slate-800/50 border border-slate-600 hover:border-slate-500'
+                        }`}
+                      >
+                        <button 
+                          onClick={() => completeTask(task.id)}
+                          className={`text-2xl transition-all transform hover:scale-110 ${
+                            task.completed 
+                              ? 'opacity-100' 
+                              : 'opacity-60 hover:opacity-100'
+                          }`}
+                        >
+                          {task.completed ? '✅' : '⭕'}
+                        </button>
+                        
+                        <div className={`p-2 rounded-lg bg-gradient-to-br ${pillars[task.pillar].color}`}>
+                          <span className="emoji-icon-sm text-white">{task.emoji}</span>
+                        </div>
+                        
+                        <div className="flex-1">
+                          <p className={`font-medium transition-all ${task.completed ? 'text-gray-400 line-through' : 'text-white'}`}>
+                            {task.task}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-xs text-gray-500">{pillars[task.pillar].name}</span>
+                            <span className="text-xs text-amber-400 font-bold">+{task.xp} XP</span>
+                            {task.priority === 'high' && (
+                              <span className="text-xs bg-red-500/20 text-red-400 px-2 py-1 rounded animate-pulse">HIGH</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 6 Pillars Overview */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {Object.entries(pillars).map(([key, pillar]) => {
+                    const score = userData.pillarScores[key];
+                    return (
+                      <div key={key} className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-slate-700 hover:border-slate-600 transition-all transform hover:scale-105">
+                        <div className="flex items-center gap-3 mb-4">
+                          <div className={`p-3 rounded-xl bg-gradient-to-br ${pillar.color}`}>
+                            <span className="emoji-icon text-white">{pillar.emoji}</span>
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-white">{pillar.name}</h4>
+                            <div className="flex items-center gap-2">
+                              <div className="w-16 bg-slate-600 rounded-full h-1">
+                                <div 
+                                  className={`h-1 rounded-full bg-gradient-to-r ${pillar.color} transition-all duration-500`}
+                                  style={{ width: `${Math.min((score / 10) * 100, 100)}%` }}
+                                />
+                              </div>
+                              <span className="text-xs text-gray-400">{score}/10</span>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="text-sm text-gray-300 mb-3">{pillar.description}</p>
+                        <p className="text-xs text-gray-400">{pillar.currentFocus}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          };
+
+          const Journal = () => {
+            const [businessSentence, setBusinessSentence] = useState('');
+            const [energySentence, setEnergySentence] = useState('');
+            const [personalSentence, setPersonalSentence] = useState('');
+            const [overallScore, setOverallScore] = useState('');
+
+            const saveJournalEntry = () => {
+              if (!businessSentence || !energySentence || !personalSentence || !overallScore) {
+                alert('Please complete all journal entries');
+                return;
+              }
+
+              const entry = {
+                date: new Date().toISOString().split('T')[0],
+                businessSentence,
+                energySentence,
+                personalSentence,
+                overallScore,
+                timestamp: new Date().toISOString()
+              };
+
+              try {
+                const existing = localStorage.getItem('akram-journal-entries');
+                const entries = existing ? JSON.parse(existing) : [];
+                entries.push(entry);
+                localStorage.setItem('akram-journal-entries', JSON.stringify(entries));
+                
+                setBusinessSentence('');
+                setEnergySentence('');
+                setPersonalSentence('');
+                setOverallScore('');
+                
+                alert('Journal entry saved! 📝 Pattern detection in progress...');
+              } catch (error) {
+                console.error('Failed to save journal:', error);
+              }
+            };
+
+            return (
+              <div className="max-w-2xl mx-auto space-y-8">
+                <div className="text-center mb-8">
+                  <h2 className="text-3xl font-bold text-white mb-2">3-Sentence Daily Journal</h2>
+                  <p className="text-gray-400">Pattern detection + decision enforcement. No therapy - just truth.</p>
+                </div>
+
+                <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-slate-700">
+                  <h3 className="font-bold text-white mb-4">Overall Day Score</h3>
+                  <div className="flex gap-4">
+                    {['WIN', 'LOSS'].map(score => (
+                      <button
+                        key={score}
+                        onClick={() => setOverallScore(score)}
+                        className={`px-6 py-3 rounded-lg font-bold transition-all transform hover:scale-105 ${
+                          overallScore === score
+                            ? score === 'WIN' 
+                              ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/25' 
+                              : 'bg-red-500 text-white shadow-lg shadow-red-500/25'
+                            : 'bg-slate-700 text-gray-400 hover:bg-slate-600'
+                        }`}
+                      >
+                        {score === 'WIN' ? '🏆 WIN' : '❌ LOSS'}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-gray-400 mt-2">Gut feel across body, business, relationships, iman</p>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-amber-500/20 hover:border-amber-500/40 transition-colors">
+                    <h3 className="font-bold text-amber-200 mb-3 flex items-center gap-2">
+                      <span className="emoji-icon">🎯</span>
+                      1. Business / Leverage
+                    </h3>
+                    <p className="text-sm text-gray-400 mb-3">What is the single most meaningful action I took today toward my main business lever?</p>
+                    <textarea
+                      value={businessSentence}
+                      onChange={(e) => setBusinessSentence(e.target.value)}
+                      placeholder="e.g., 'Improved appointment setting script to increase show rate.' or 'Did nothing meaningful toward the main lever.'"
+                      className="w-full bg-slate-700 border border-slate-600 rounded-lg p-4 text-white placeholder-gray-400 focus:border-amber-500 focus:outline-none resize-none h-24 transition-colors"
+                    />
+                  </div>
+
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-emerald-500/20 hover:border-emerald-500/40 transition-colors">
+                    <h3 className="font-bold text-emerald-200 mb-3 flex items-center gap-2">
+                      <span className="emoji-icon">💪</span>
+                      2. Energy / Body
+                    </h3>
+                    <p className="text-sm text-gray-400 mb-3">What did I do today to protect or improve my energy?</p>
+                    <textarea
+                      value={energySentence}
+                      onChange={(e) => setEnergySentence(e.target.value)}
+                      placeholder="e.g., 'Trained MMA and hit steps despite low energy.' or 'Ate badly and slept late.'"
+                      className="w-full bg-slate-700 border border-slate-600 rounded-lg p-4 text-white placeholder-gray-400 focus:border-emerald-500 focus:outline-none resize-none h-24 transition-colors"
+                    />
+                  </div>
+
+                  <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-teal-500/20 hover:border-teal-500/40 transition-colors">
+                    <h3 className="font-bold text-teal-200 mb-3 flex items-center gap-2">
+                      <span className="emoji-icon">🕌</span>
+                      3. Personal / Identity
+                    </h3>
+                    <p className="text-sm text-gray-400 mb-3">What did I do today that strengthens the man I want to become?</p>
+                    <textarea
+                      value={personalSentence}
+                      onChange={(e) => setPersonalSentence(e.target.value)}
+                      placeholder="e.g., 'Called my parents and was present.' or 'Avoided a hard conversation.'"
+                      className="w-full bg-slate-700 border border-slate-600 rounded-lg p-4 text-white placeholder-gray-400 focus:border-teal-500 focus:outline-none resize-none h-24 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  onClick={saveJournalEntry}
+                  className="w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-black font-bold py-4 px-6 rounded-xl hover:from-amber-400 hover:to-yellow-500 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+                >
+                  📝 Save Journal Entry & Detect Patterns
+                </button>
+              </div>
+            );
+          };
+
+          const Achievements = () => {
+            return (
+              <div className="space-y-8">
+                <div className="text-center mb-8">
+                  <h2 className="text-3xl font-bold text-white mb-2">🏆 Achievements & Progress</h2>
+                  <p className="text-gray-400">Unlock badges as you build unstoppable momentum</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {achievements.map((achievement) => (
+                    <div 
+                      key={achievement.id} 
+                      className={`rounded-2xl p-6 border transition-all transform hover:scale-105 ${
+                        achievement.unlocked 
+                          ? 'bg-gradient-to-br from-amber-900/30 to-yellow-900/30 border-amber-500/50 shadow-lg shadow-amber-500/10' 
+                          : 'bg-gradient-to-br from-slate-800 to-slate-900 border-slate-700 hover:border-slate-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-4 mb-4">
+                        <div className={`p-3 rounded-xl transition-all ${
+                          achievement.unlocked ? 'bg-amber-500 shadow-lg' : 'bg-slate-600'
+                        }`}>
+                          <span className="emoji-icon text-white">{achievement.emoji}</span>
+                        </div>
+                        <div>
+                          <h3 className={`font-bold ${
+                            achievement.unlocked ? 'text-amber-200' : 'text-gray-400'
+                          }`}>
+                            {achievement.name}
+                          </h3>
+                          {achievement.unlocked && (
+                            <div className="flex items-center gap-1 text-amber-400">
+                              <span className="emoji-icon-sm">🎖️</span>
+                              <span className="text-sm">Unlocked!</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <p className={`text-sm ${
+                        achievement.unlocked ? 'text-gray-300' : 'text-gray-500'
+                      }`}>
+                        {achievement.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 border border-slate-700">
+                  <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                    <span className="emoji-icon">📊</span>
+                    Your Journey
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    {[
+                      { label: 'Total XP', value: userData.totalXP, color: 'text-white', emoji: '⭐' },
+                      { label: 'Current Level', value: `Level ${userData.level}`, color: 'text-amber-400', emoji: '🏆' },
+                      { label: 'Longest Streak', value: `${userData.longestStreak} days`, color: 'text-orange-400', emoji: '🔥' },
+                      { label: 'Achievements', value: `${achievements.filter(a => a.unlocked).length}/${achievements.length}`, color: 'text-purple-400', emoji: '🎖️' }
+                    ].map(({ label, value, color, emoji }) => 
+                      <div key={label} className="bg-slate-800/50 rounded-lg p-4 border border-slate-700">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="emoji-icon-sm">{emoji}</span>
+                          <span className="text-sm text-gray-400">{label}</span>
+                        </div>
+                        <span className={`text-lg font-bold ${color}`}>{value}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
+              <ClaudeCoachModal />
+              
+              {/* Navigation */}
+              <nav className="border-b border-slate-700 bg-slate-900/80 backdrop-blur-sm sticky top-0 z-40">
+                <div className="max-w-6xl mx-auto px-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-gradient-to-br from-amber-500 to-yellow-600 rounded-xl">
+                        <span className="emoji-icon-lg text-white">🎯</span>
+                      </div>
+                      <div>
+                        <h1 className="text-xl font-bold text-white">Life Operating System</h1>
+                        <p className="text-xs text-gray-400">Akram's 2026 Mission Control</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      {[
+                        { key: 'dashboard', label: 'Dashboard', emoji: '📊' },
+                        { key: 'journal', label: 'Journal', emoji: '📓' },
+                        { key: 'achievements', label: 'Progress', emoji: '🏆' }
+                      ].map(({ key, label, emoji }) => (
+                        <button
+                          key={key}
+                          onClick={() => setCurrentView(key)}
+                          className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all transform hover:scale-105 ${
+                            currentView === key 
+                              ? 'bg-amber-500 text-black font-bold shadow-lg' 
+                              : 'text-gray-400 hover:text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className="emoji-icon-sm">{emoji}</span>
+                          <span className="hidden md:inline">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </nav>
+
+              {/* Main Content */}
+              <main className="max-w-6xl mx-auto px-6 py-8">
+                {currentView === 'dashboard' && <Dashboard />}
+                {currentView === 'journal' && <Journal />}
+                {currentView === 'achievements' && <Achievements />}
+              </main>
+
+              {/* Islamic Prayer Reminder */}
+              <div className="fixed bottom-6 right-6 z-50">
+                <div className="bg-teal-600 hover:bg-teal-500 text-white p-4 rounded-full shadow-lg cursor-pointer transition-all transform hover:scale-110"
+                     title="Prayer Time Reminder">
+                  <span className="emoji-icon text-white">🕌</span>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        ReactDOM.render(React.createElement(AkramLifeOS), document.getElementById('root'));
+    </script>
+</body>
+</html>
